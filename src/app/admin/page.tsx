@@ -5,7 +5,11 @@ import { typeormRequest } from "@/lib/typeorm";
 import { services } from "@/lib/data";
 export const dynamic = "force-dynamic";
 
-type Appointment = { id: string; name: string; service_id: string | null; appointment_date: string; status: string };
+type Appointment = { id: string; name: string; service_id: string | null; appointment_date: string | Date; status: string };
+
+function formatAppointmentDate(value: string | Date) {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
 
 const statusStyles: Record<string, string> = {
   confirmed: "bg-emerald-50 text-emerald-700",
@@ -49,7 +53,7 @@ export default async function Admin() {
         <Link href="/admin/appointments" className="inline-flex items-center gap-1 text-sm font-bold text-[#147ee8] transition hover:gap-2">View appointments <ArrowUpRight size={16}/></Link>
       </div>
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-[#f4f7fb] text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-4 font-bold">Client</th><th className="px-5 py-4 font-bold">Service</th><th className="px-5 py-4 font-bold">Date</th><th className="px-5 py-4 font-bold">Status</th></tr></thead>
-        <tbody>{appointments.map((row) => <tr className="border-t transition-colors hover:bg-slate-50" key={row.id}><td className="px-5 py-4 font-semibold">{row.name}</td><td className="px-5 py-4 text-slate-500">{row.service_id ?? "—"}</td><td className="px-5 py-4 text-slate-500">{row.appointment_date}</td><td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusStyles[row.status.toLowerCase()] ?? "bg-slate-100 text-slate-600"}`}>{row.status}</span></td></tr>)}
+        <tbody>{appointments.map((row) => <tr className="border-t transition-colors hover:bg-slate-50" key={row.id}><td className="px-5 py-4 font-semibold">{row.name}</td><td className="px-5 py-4 text-slate-500">{row.service_id ?? "—"}</td><td className="px-5 py-4 text-slate-500">{formatAppointmentDate(row.appointment_date)}</td><td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusStyles[row.status.toLowerCase()] ?? "bg-slate-100 text-slate-600"}`}>{row.status}</span></td></tr>)}
           {!appointments.length && <tr><td className="px-5 py-12 text-center text-slate-500" colSpan={4}>No appointments yet.</td></tr>}
         </tbody>
       </table></div>
