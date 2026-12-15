@@ -54,8 +54,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       cache: "no-store",
     });
     if (!response.ok) {
-      console.error("Client message reply email failed:", await response.text());
-      return NextResponse.json({ error: "Could not send email. Check the email provider configuration." }, { status: 502 });
+      const details = await response.text();
+      console.error("Client message reply email failed:", details);
+      let providerMessage: unknown;
+      try {
+        providerMessage = (JSON.parse(details) as { message?: unknown }).message;
+      } catch {
+        providerMessage = undefined;
+      }
+      return NextResponse.json(
+        {
+          error:
+            typeof providerMessage === "string"
+              ? `Email provider rejected the reply: ${providerMessage}`
+              : "Could not send email. Check the email provider configuration.",
+        },
+        { status: 502 },
+      );
     }
     return NextResponse.json({ ok: true, sentTo: client.email });
   } catch (error) {
