@@ -60,6 +60,7 @@ export default function MessagesPage() {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
 
   useEffect(() => {
     fetch("/api/messages")
@@ -143,13 +144,6 @@ export default function MessagesPage() {
   }
 
   async function deleteMessage(message: Message) {
-    if (
-      !window.confirm(
-        `Delete this message from ${message.name}? This cannot be undone.`,
-      )
-    )
-      return;
-
     setDeletingId(message.id);
     try {
       const response = await fetch(`/api/messages/${message.id}`, {
@@ -163,6 +157,7 @@ export default function MessagesPage() {
       );
       setReplyTo((current) => (current === message.id ? null : current));
       setReply("");
+      setMessageToDelete(null);
       showToast("Message deleted.");
     } catch (reason) {
       showToast(
@@ -299,7 +294,7 @@ export default function MessagesPage() {
                       title="Delete message"
                       aria-label={`Delete message from ${message.name} dated ${formatDate(message.created_at)}`}
                       disabled={deletingId === message.id}
-                      onClick={() => void deleteMessage(message)}
+                      onClick={() => setMessageToDelete(message)}
                       className="grid size-9 place-items-center rounded-lg text-red-600 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-50"
                     >
                       <Trash2 size={16} />
@@ -416,6 +411,58 @@ export default function MessagesPage() {
           </div>
         )}
       </section>
+      {messageToDelete && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-message-title"
+            aria-describedby="delete-message-description"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <span className="grid size-12 place-items-center rounded-xl bg-red-50 text-red-600">
+              <Trash2 size={21} />
+            </span>
+            <h2
+              id="delete-message-title"
+              className="mt-4 text-lg font-black text-slate-900"
+            >
+              Delete message?
+            </h2>
+            <p
+              id="delete-message-description"
+              className="mt-2 text-sm leading-6 text-slate-600"
+            >
+              Delete this message from{" "}
+              <span className="font-bold text-slate-800">
+                {messageToDelete.name}
+              </span>
+              ? This cannot be undone.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deletingId === messageToDelete.id}
+                onClick={() => setMessageToDelete(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingId === messageToDelete.id}
+                onClick={() => void deleteMessage(messageToDelete)}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                <Trash2 size={15} />
+                {deletingId === messageToDelete.id
+                  ? "Deleting…"
+                  : "Delete message"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
